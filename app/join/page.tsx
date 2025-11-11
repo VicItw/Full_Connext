@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react'
 import { Box, Button, Paper, TextField, Typography } from '@mui/material'
 import { useRouter, usePathname } from 'next/navigation'
 
+import joinEvent from '@/app/libs/joinEvent';
+
 export default function JoinPage() {
   const [roomId, setRoomId] = useState('')
   const router = useRouter()
@@ -38,24 +40,11 @@ export default function JoinPage() {
     }
 
     try {
-      const res = await fetch('/api/join', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          event_id: 1,// adjust dynamically if needed
-          // 'joining_code' is the correct key for the API route
-          joining_code: trimmedRoomId
-        })
-      })
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => null)
-        throw new Error(data?.error || `Join failed with status ${res.status}`)
-      }
-
+      const response = await joinEvent(trimmedRoomId);
+      const eventId = response.data.event_id;
+      
+      sessionStorage.setItem('event_id', eventId);
+      
       // Success - Save last room and redirect
       localStorage.setItem('lastRoomId', trimmedRoomId)
       router.push(`/join/${trimmedRoomId}`)

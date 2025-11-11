@@ -16,13 +16,8 @@ const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  // If already logged in client-side, redirect to /join
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      router.replace('/join');
-    }
-  }, [router]);
+  // Allow access to login page even when logged in (for logout/login as different user)
+  // Removed auto-redirect to allow users to logout
 
   const validate = () => {
     if (!email.trim() || !password.trim()) {

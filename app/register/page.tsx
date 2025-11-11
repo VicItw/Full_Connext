@@ -66,6 +66,7 @@ const RegisterPage = () => {
 
       const res = await fetch('/api/register', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },

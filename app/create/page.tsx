@@ -1,33 +1,51 @@
 'use client'
-
 import React, { useState } from 'react'
 import { Box, Button, Paper, TextField, Typography } from '@mui/material'
 import { useRouter } from 'next/navigation'
+import createEvent from '@/app/libs/createEvent';
 
 export default function CreatePage() {
-  const [roomName, setRoomName] = useState('')
-  const [capacity, setCapacity] = useState('')
+  const [name, setName] = useState('')
+  const [detail, setDetail] = useState('')
+  const [location, setLocation] = useState('')
+  const [date, setDate] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const router = useRouter()
 
-  // Helper function to generate random 6-character room ID
-  const generateRoomId = () => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-    let result = ''
-    for (let i = 0; i < 6; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length))
-    }
-    return result
-  }
-
-  const handleCreate = (e?: React.FormEvent) => {
+  const handleCreate = async (e?: React.FormEvent) => {
     e?.preventDefault()
-    if (!roomName.trim() || !capacity.trim()) return
+    setError('')
 
-    const roomId = generateRoomId()
-    console.log(`Created room: ${roomName} (${capacity} capacity) with ID: ${roomId}`)
+    if (!name || !detail || !location || !date) {
+      setError('Please fill in all fields')
+      return
+    }
 
-    // 🚀 Redirect to /create/[roomId]
-    router.push(`/create/${roomId}`)
+    setLoading(true)
+    try {
+      const data = await createEvent(name, detail, location, date);
+      
+      const { event_id, joining_code } = data;
+      
+      console.log('Event created - ID:', event_id, 'Code:', joining_code)
+      
+      if (!event_id) {
+        throw new Error('No event_id returned from server')
+      }
+      // const response = await joinEvent(trimmedRoomId);
+      // const eventId = response.data.event_id;
+
+      sessionStorage.setItem('event_id', event_id.toString());
+      
+      // Redirect to /create/[event_id]
+      router.push(`/create/${joining_code}`)
+    } catch (err: any) {
+      console.error('Error:', err)
+      setError(err?.message || 'Something went wrong')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -55,7 +73,6 @@ export default function CreatePage() {
         >
           Connext
         </Typography>
-
         <Paper
           elevation={3}
           sx={{
@@ -70,34 +87,46 @@ export default function CreatePage() {
           <form onSubmit={handleCreate}>
             <TextField
               variant="outlined"
-              placeholder="Room Name"
-              value={roomName}
-              onChange={(e) => setRoomName(e.target.value)}
+              placeholder="Event Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               fullWidth
-              sx={{
-                mb: 1.5,
-                '& .MuiOutlinedInput-root': { borderRadius: '6px' },
-              }}
-              InputProps={{ style: { background: '#fff' } }}
+              sx={{ mb: 1.5 }}
             />
-
             <TextField
               variant="outlined"
-              placeholder="Capacity"
-              type="number"
-              value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
+              placeholder="Detail"
+              value={detail}
+              onChange={(e) => setDetail(e.target.value)}
               fullWidth
-              sx={{
-                mb: 1.5,
-                '& .MuiOutlinedInput-root': { borderRadius: '6px' },
-              }}
-              InputProps={{ style: { background: '#fff' } }}
+              sx={{ mb: 1.5 }}
             />
-
+            <TextField
+              variant="outlined"
+              placeholder="Location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              fullWidth
+              sx={{ mb: 1.5 }}
+            />
+            <TextField
+              variant="outlined"
+              type="datetime-local"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              fullWidth
+              sx={{ mb: 1.5 }}
+              InputLabelProps={{ shrink: true }}
+            />
+            {error && (
+              <Typography color="error" sx={{ mb: 1 }}>
+                {error}
+              </Typography>
+            )}
             <Button
               type="submit"
               fullWidth
+              disabled={loading}
               sx={{
                 mt: 0.5,
                 backgroundColor: '#8aa79b',
@@ -105,9 +134,8 @@ export default function CreatePage() {
                 textTransform: 'none',
                 '&:hover': { backgroundColor: '#7d9b87' },
               }}
-              onClick={(e) => handleCreate(e)}
             >
-              Create
+              {loading ? 'Creating...' : 'Create Event'}
             </Button>
           </form>
         </Paper>

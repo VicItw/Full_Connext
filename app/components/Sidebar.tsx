@@ -14,6 +14,8 @@ import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline'
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline'
 import FilterHdrIcon from '@mui/icons-material/FilterHdr'
+import LogoutIcon from '@mui/icons-material/Logout'
+import EventIcon from '@mui/icons-material/Event'
 import { usePathname, useRouter } from 'next/navigation'
 
 const ICON_COLOR = '#8aa79b'
@@ -26,38 +28,15 @@ export default function Sidebar() {
   const router = useRouter()
 
   const items = [
-    {
-      key: 'Room',
-      label: 'Rooms',
-      icon: <MeetingRoomOutlinedIcon sx={{ fontSize: 26 }} />,
-      path: '/join',
-    },
-    {
-      key: 'Create',
-      label: 'Home',
-      icon: <HomeOutlinedIcon sx={{ fontSize: 26 }} />,
-      path: '/create',
-    },
-    {
-      key: 'Chat',
-      label: 'Chat',
-      icon: <ChatBubbleOutlineIcon sx={{ fontSize: 26 }} />,
-      path: '/chat',
-    },
-    {
-      key: 'Profile',
-      label: 'Profile',
-      icon: <PersonOutlineIcon sx={{ fontSize: 26 }} />,
-      path: '/profile',
-    },
+    { key: 'Room', label: 'Rooms', icon: <MeetingRoomOutlinedIcon sx={{ fontSize: 26 }} />, path: '/join' },
+    { key: 'Create', label: 'Home', icon: <HomeOutlinedIcon sx={{ fontSize: 26 }} />, path: '/create' },
+    { key: 'MyEvents', label: 'My Events', icon: <EventIcon sx={{ fontSize: 26 }} />, path: '/my-events' },
+    { key: 'Chat', label: 'Chat', icon: <ChatBubbleOutlineIcon sx={{ fontSize: 26 }} />, path: '/chat' },
+    { key: 'Profile', label: 'Profile', icon: <PersonOutlineIcon sx={{ fontSize: 26 }} />, path: '/profile' },
   ]
 
-  // derive selected index from pathname so selection persists across navigation/refresh
   const selectedFromPath = React.useMemo(() => {
-    const idx = items.findIndex((it) => {
-      // match either exact or subtree (e.g. /chat/123)
-      return pathname === it.path || pathname.startsWith(it.path + '/')
-    })
+    const idx = items.findIndex(it => pathname === it.path || pathname.startsWith(it.path + '/'))
     return idx >= 0 ? idx : null
   }, [pathname])
 
@@ -68,10 +47,25 @@ export default function Sidebar() {
   }, [selectedFromPath])
 
   const handleClick = (path: string, idx: number) => {
-    // update UI selected state immediately for snappy UX
     setSelected(idx)
-    // navigate client-side without full page reload
     router.push(path)
+  }
+
+  // NEW: handle logout with backend session invalidation
+  const handleLogout = async () => {
+    try {
+      await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'}/logout`, {
+        method: 'POST',
+        credentials: 'include', // ensures cookies are sent
+      })
+    } catch (err) {
+      console.error('Logout failed', err)
+    } finally {
+      localStorage.clear()
+      sessionStorage.clear()
+      router.refresh() // Re-render the current route and refetch data
+      router.push('/login')
+    }
   }
 
   return (
@@ -92,7 +86,6 @@ export default function Sidebar() {
         boxSizing: 'border-box',
       }}
     >
-      {/* Expand/Collapse Button (top, always visible) */}
       <IconButton
         aria-label={open ? 'collapse sidebar' : 'expand sidebar'}
         onClick={() => setOpen(prev => !prev)}
@@ -107,7 +100,6 @@ export default function Sidebar() {
         {open ? <KeyboardDoubleArrowLeftIcon /> : <FilterHdrIcon sx={{ fontSize: 26 }} />}
       </IconButton>
 
-      {/* Spacer in the place of the portrait */}
       <Box
         sx={{
           width: '100%',
@@ -120,14 +112,7 @@ export default function Sidebar() {
         {open ? <Box sx={{ width: '85%' }} /> : <Box sx={{ width: 40 }} />}
       </Box>
 
-      {/* Menu Items */}
-      <Stack
-        spacing={1.5}
-        sx={{
-          width: '100%',
-          alignItems: 'center',
-        }}
-      >
+      <Stack spacing={1.5} sx={{ width: '100%', alignItems: 'center' }}>
         {items.map((it, idx) => {
           const isSelected = selected === idx
           return (
@@ -152,26 +137,49 @@ export default function Sidebar() {
                 <IconButton
                   size="small"
                   aria-label={it.label}
-                  sx={{
-                    color: ICON_COLOR,
-                    '&:hover': { bgcolor: 'transparent' },
-                  }}
+                  sx={{ color: ICON_COLOR, '&:hover': { bgcolor: 'transparent' } }}
                 >
                   {it.icon}
                 </IconButton>
               </Tooltip>
 
-              {open && (
-                <Typography variant="body2" sx={{ ml: 0.5 }}>
-                  {it.label}
-                </Typography>
-              )}
+              {open && <Typography variant="body2" sx={{ ml: 0.5 }}>{it.label}</Typography>}
             </Box>
           )
         })}
       </Stack>
 
       <Box sx={{ flex: 1 }} />
+
+      <Box
+        onClick={handleLogout}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: open ? 'flex-start' : 'center',
+          gap: 1,
+          width: open ? '85%' : 'auto',
+          px: open ? 1 : 0,
+          py: 0.5,
+          borderRadius: 1,
+          cursor: 'pointer',
+          bgcolor: 'transparent',
+          '&:hover': { bgcolor: 'rgba(211, 47, 47, 0.12)' },
+          mb: 2,
+        }}
+      >
+        <Tooltip title={open ? '' : 'Logout'} placement="right" arrow>
+          <IconButton
+            size="small"
+            aria-label="Logout"
+            sx={{ color: '#d32f2f', '&:hover': { bgcolor: 'transparent' } }}
+          >
+            <LogoutIcon sx={{ fontSize: 26 }} />
+          </IconButton>
+        </Tooltip>
+
+        {open && <Typography variant="body2" sx={{ ml: 0.5, color: '#d32f2f' }}>Logout</Typography>}
+      </Box>
     </Box>
   )
 }

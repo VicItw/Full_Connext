@@ -9,6 +9,7 @@ export async function POST(request: NextRequest) {
     const backendUrl = 'http://localhost:8080';
     const response = await fetch(`${backendUrl}/users/register`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
       },
